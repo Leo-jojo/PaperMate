@@ -151,8 +151,12 @@ def read_pages(path: str | Path, pages: str | None = None) -> Document:
             lines = merge_same_baseline(lines, column_mid if two_column else None)
 
             tables, table_boxes, consumed = extract_tables(page, lines)
+            images = [
+                (info["bbox"][0], info["bbox"][1], info["bbox"][2], info["bbox"][3])
+                for info in page.get_image_info()
+            ]
             figures, figure_lines = extract_figures(
-                lines, document_body, width, table_boxes
+                lines, document_body, width, table_boxes, images
             )
             consumed_ids = {id(line) for line in consumed} | figure_lines
             lines = [

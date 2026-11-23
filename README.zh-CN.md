@@ -68,6 +68,8 @@ papermate scan
 `papermate read` 生成 `text.md`（人读）与 `pages.json`（程序读）。可选 `--pages 1-3,5` 只读部分页面。
 `papermate scan` 是幂等的：同一个 PDF（按 sha256）只解析一次，重复扫描会跳过；新论文自动进 `INDEX.md`。
 
+`papermate audit` 扫 `brief.md` / `critique.md` / `notes.md` / `state.md` / `matrix.md`，把每一处「"引文"（Page N）」断言回查到该页——和 `deck check` 用的是同一套查法。引号字形和省略号（……）容忍，概括、错页码、数字转写不容忍。
+
 ## 工作区
 
 ```
@@ -82,10 +84,40 @@ research-library/
     state.md       # 读到哪、已形成的问题
     brief.md       # 可选，文献卡片
     critique.md    # 可选
-    slides.md      # 可选
+    slides.md      # 可选，组会用的受控 Markdown
+    deck.pptx      # 可选，从 slides.md 渲染
   matrix/matrix.md
   weekly/YYYY-WXX.md
 ```
+
+## 组会 PPT（v0.3）
+
+Agent 写 `slides.md`，CLI 校验并渲染成可编辑 `.pptx`。不调用模型，不上传。
+
+```bash
+papermate deck new --matrix research-library/matrix/matrix.md --out talk.slides.md   # 生成骨架
+papermate deck new --paper research-library/papers/2026-10-22__短标题 --out talk.slides.md
+papermate deck check slides.md --library research-library   # 0 FAIL 才继续
+papermate deck build slides.md --library research-library --out deck.pptx
+```
+
+`deck new` 还会把 `pages.json` 里已有的图直接做成 `figure` 页（图注原样搬运，必然对得上），每份 deck 最多 4 张，多出来的打印出来而不是丢掉。
+
+讲稿也有种子：`deck new --paper` 会从 `brief.md` 里抽对应小节（研究问题、方法、风险……）写成 `讲稿提示：…`——是待改写的提示，不是成品讲稿。
+
+`bench/deck/` 下有两份金样：`four-paper.slides.md`（多篇综合 14 页）、`single-paper.slides.md`（组会单篇 13 页，含 2 张图）；`negative.slides.md` 必须被拦下。
+
+`deck new` 只搬结构、不搬判断：矩阵共识表每一行成为一页 `claim`（四篇各自的说法成为 bullet），每条分歧轴成为一页 `comparison`，搬不过来的内容（比如 2×2 定位图）直接打印出来，不静默丢弃。缺证据处写成 `待补 | Page ? | 待补`，所以骨架必然卡在 `deck check`，直到有人回 PDF 抄原文。
+
+`deck check` 除了字数和溢出，真正卡住的是两件事：
+
+- `claim` / `bullets` / `quote` / `comparison` 页必须有 `证据：` 块，格式 `来源 | Page N | 原文短句`；
+- 带 `--library` 时，**每条引文都要回查到那篇论文 `text.md` 的指定页**。概括被写成引号句、页码错、数字被转写（`90%` 与「百分之九十」）都会让构建失败；
+- 写了「原文未提及」「页码待核」直接阻断，不会带病出稿。
+
+`figure` 页会把原图贴进来：区域取自 `pages.json` 里图像层的 bbox（`read.py` 用 PyMuPDF 算出的真实范围），并与该页图注交叉核对。该页没有可用图像层时，放虚线占位框写「需回原 PDF 核对」，不拿"看起来像图"的区块充数。
+
+所以这个工具的保证不是"版式好看"，而是"每一句关于论文的话，都指得出那一页的那句话"。语法见 [`docs/slides-md.md`](docs/slides-md.md)。
 
 ## 已知边界
 
@@ -93,17 +125,20 @@ research-library/
 - **图**：只把图内文字分离出来，不做图像理解；数字需回原 PDF 核对。
 - **复杂表格**：合并单元格只补首列；跨页表、无框线表仍可能出错，标出来而不是猜。
 - **不联网**：不调用任何模型 API，不上传论文。
+- **PPT**：图只贴原图、不提取图内数据；无主题库、不导出 PDF。字体只写字体名，不嵌入，由打开方替换。
 
 ## 基准
 
 - `bench/probe.py`：单篇版面探针
 - `bench/run.py`：语料结构分数表
 - `bench/regress.py`：v0.2 回归（段落/标题/表/图/脚注/行序/页眉残留）
+- `bench/deck_regress.py`：deck 链路回归（正例必须能构建，反例必须被拦）
 - `bench/FINDINGS.md`：结论与决定
 
-## 规划记录
+## 文档
 
-- [`docs/papermate-v0.3-ppt-research.md`](docs/papermate-v0.3-ppt-research.md)：v0.3 PPT 生成调研、候选架构与验收标准
+- [`docs/slides-md.md`](docs/slides-md.md)：`slides.md` 语法、布局与校验规则（P0 契约）
+- [`docs/papermate-v0.3-ppt-research.md`](docs/papermate-v0.3-ppt-research.md)：v0.3 PPT 生成的调研与架构选择
 
 ## 许可
 

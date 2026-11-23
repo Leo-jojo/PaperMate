@@ -18,6 +18,7 @@ whenToUse: 用户给出论文 PDF（一个或多个）或粘贴论文文本，�
 4. **追加，不覆盖。** 写回 `notes.md` / `state.md` 时只追加；`meta.md` 只改受控字段。用户已有的文字永远优先。
 5. **口吻克制。** 不写"这篇很垃圾"，改写"结论需要谨慎对待 / 样本代表性不足 / 政策建议偏原则性"。
 6. **引号里的文字必须能在原文找到。** 自己的概括不加引号；评价时区分「作者主张 / 我的推断 / 需人工确认」。
+7. **PPT 里的每条证据都要能被 `deck check --library` 回查。** 引号里的原文必须和 `text.md` 一致，连全角/半角数字都算（「百分之九十」不等于「90%」）。核对不过就是没核对过。
 
 ## 开始前
 
@@ -28,6 +29,8 @@ whenToUse: 用户给出论文 PDF（一个或多个）或粘贴论文文本，�
 `text.md` 是派生文件，不是原文本身。它带 `<!-- Page N -->` 页码锚点；表格是 Markdown；图会单独列出并标「图内文字顺序不可靠」。`pages.json` 的 `blocks` 不含脚注（脚注在 `footnotes`），字符数比 `text.md` 少是正常的。
 
 ## 核对与降级
+
+0. 批量核对：`papermate audit --library research-library` 会把库里「"引文"（Page N）」的断言逐条回查原文，返回非零就是有断言对不上。写 `brief.md` / `critique.md` / `matrix.md` 之后跑一次；改完再跑，直到 `failed=0`。概括写成引号句、页码差一页、数字转写（「百分之九十」写成 `90%`）都会被它抓出来。
 
 1. 第一次核对：先用 `papermate read <pdf> --pages N --out <临时目录>`，或读 `pages.json` 的对应页。
 2. 用户明确说「原文不是这样」，或 CLI 输出与原文冲突时：先告诉用户「我做一次独立解析交叉核对」，再用 PyMuPDF 等直接读该页。
@@ -118,7 +121,7 @@ research-library/
 | 用户可能怎么说 | 生成 | 模板 |
 |---|---|---|
 | 这篇靠不靠谱？水不水？方法可靠吗？能不能引？值不值得读？ | `critique.md` | `templates/critique.md` |
-| 组会讲什么？汇报怎么做？帮我写讲稿 / 大纲 | `slides.md` | `templates/slides.md` |
+| 组会讲什么？汇报怎么做？帮我写讲稿 / 大纲 / PPT | `slides.md` → `deck.pptx` | `templates/slides.md` |
 | 这几篇放一起比一比？有什么共识和分歧？帮我横向对比 | `matrix/matrix.md` | `templates/matrix.md` |
 | 写综述 / 开题文献综述 / 这几篇能引出什么题目 | `review.md` | `templates/review.md` |
 | 这周读了什么？给导师汇报一下进度 | `weekly/YYYY-WXX.md` | `templates/weekly.md` |
@@ -127,6 +130,7 @@ research-library/
 - **横向对比**（内部叫矩阵）：读各篇 `brief.md` 与 `meta.md` 汇总，缺字段写「未提供」，不要猜。没有 `brief.md` 就先补卡片或直接标"未提供"。
 - **周报**：读本周 `notes.md` 与 `matrix.md` 归纳，区分"论文之间的共识"与"分歧"。
 - **slides.md** 要覆盖：论文信息、一句话总结、研究背景、研究问题、理论框架、研究方法、主要结论、优点、问题与风险、对本研究的启发、讨论问题、导师可能追问的问题、逐页讲稿提示。
+- **组会 PPT**：`slides.md` 按 `docs/slides-md.md` 的受控语法写，`papermate deck check --library research-library` 0 FAIL 后 `papermate deck build` 出 `.pptx`。构建失败时不要说"差不多能看"——按报错回原文核对，改 `slides.md`，不改 pptx。
 - **critique.md** 要覆盖：阅读建议、判断理由、问题意识、理论适配性、方法严谨性、数据充分性、论证链条、政策建议可操作性、过度声明风险、主要风险、需人工确认的问题、使用建议。
 
 `meta.md` 受控字段：
@@ -134,6 +138,16 @@ research-library/
 - `status`: unread / skimming / close_reading / archived / rejected
 - `reading_recommendation`: skip / skim / cautious_close_read / important_close_read
 - `user_label`: useful / weak_evidence / worth_reading / background_only / policy_useful / method_reference / doubtful / reject
+
+## 组会 PPT
+
+1. 先有 `brief.md` / `notes.md` / `matrix.md`，再写 `slides.md`；没有卡片就先补卡片，不要直接编页面。
+2. 有矩阵就用 `papermate deck new --matrix research-library/matrix/matrix.md` 生成骨架，单篇用 `--paper <论文目录>`。骨架只搬结构（共识→claim 页、分歧轴→comparison 页），并且会把 `pages.json` 里已有的图直接做成 `figure` 页（图注原样搬运，所以一定能对上）。它打印出来的「未搬运」项由你判断要不要补。讲稿里的 `讲稿提示：…` 只是种子，必须改写成口播稿，不要原样留下。
+3. 每页结构：`## 标题 {layout=x}` + 一个判断 + 2–4 条 bullet + `证据：` 块 + `### 讲稿`（证据必须在讲稿之前，否则会被当成备注）。语法见 `docs/slides-md.md`，`layout` 只在 8 种里选。要贴图用 `{layout=figure}` + `图：` 块（`来源 | Page N | 图注`），图注必须与 `pages.json` 一致；不要描述图里的数据，那是另一件事。
+4. `papermate deck check <slides.md> --library research-library` 必须 **0 FAIL** 才往下走。它检查字数、bullet 数、layout 与内容匹配、溢出估算，并**把每条证据回查到 `text.md` 的那一页**。
+5. `papermate deck build <slides.md> --library research-library` 生成可编辑 `.pptx`（原生文本框、表格、演讲者备注）。
+6. 引用核对失败最常见的三种原因：页码错、把概括写成了引号句、数字被转写（"90%" vs "百分之九十"）。三种都回 `text.md` 抄原文，不要让用户去猜。
+7. 查不到就写进「需人工确认」，不要写进 deck；生成后告诉用户「哪些页的证据是核对过的」。
 
 ## 社科论文评价维度
 
@@ -154,6 +168,7 @@ research-library/
 ## 不要做
 
 - 不要自己再写或跑一条 PDF 清洗管线；用现成的按页读取工具。
+- 不要让模型直接拼 PPTX XML 或 LaTeX/Beamer；只写 `slides.md`，版式交给 `papermate deck build`。
 - 不要写 Web UI、数据库、向量检索、独立聊天服务。
 - 不要生成"看起来很完整但没有原文支撑"的综述。
 - 用户只给了摘要或片段时，说明「仅基于片段，不能代替全文判断」。

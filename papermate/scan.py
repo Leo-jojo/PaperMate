@@ -117,6 +117,35 @@ def _touch_workspace_files(target: Path) -> None:
         state.write_text(STATE_TEMPLATE, encoding="utf-8")
 
 
+def _find_by_digest(papers_dir: Path, digest: str) -> Path | None:
+    """manifest 丢了或过期时，靠 meta.md 里的 source_sha256 找回原目录。"""
+
+    for meta in papers_dir.glob("*/meta.md"):
+        try:
+            text = meta.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if f"source_sha256: {_yaml(digest)}" in text or f"source_sha256: {digest}" in text:
+            return meta.parent
+    return None
+
+
+def _free_target(papers_dir: Path, base: str, digest: str) -> Path:
+    """挑一个没被别的 PDF 占用的目录名；同名不同源时加 -2、-3。"""
+
+    target = papers_dir / base
+    if not target.exists():
+        return target
+    existing = target / "source.pdf"
+    if existing.is_file() and _sha256(existing) == digest:
+        return target
+    for index in range(2, 1000):
+        candidate = papers_dir / f"{base}-{index}"
+        if not candidate.exists():
+            return candidate
+    return papers_dir / f"{base}-{digest[:8]}"
+
+
 def _update_index(library: Path, entries: list[dict]) -> None:
     index = library / "INDEX.md"
     text = index.read_text(encoding="utf-8") if index.exists() else INDEX_HEADER
@@ -152,11 +181,19 @@ def scan(inbox: Path, library: Path, force: bool = False) -> dict:
             continue
         seen.add(digest)
         known = manifest.get(digest)
-        if not force and known:
-            target = library / "papers" / known.get("slug", "")
-            if target.is_dir():
-                skipped += 1
-                continue
+        target = library / "papers" / str(known.get("slug", "")) if known else None
+        in_place = target is not None and target.is_dir()
+        if in_place and not force:
+            skipped += 1
+            continue
+        if not in_place:
+            found = _find_by_digest(papers_dir, digest)
+            if found is not None:
+                target, in_place = found, True
+                if not force:
+                    manifest[digest] = {"slug": target.name, "source": str(pdf)}
+                    skipped += 1
+                    continue
 
         try:
             document = read_pages(pdf)
@@ -166,24 +203,12 @@ def scan(inbox: Path, library: Path, force: bool = False) -> dict:
 
         added_at = date.today().isoformat()
         title = document.title or pdf.stem
-        base = f"{added_at}__{_short_title(title, pdf.stem)}"
-        target = papers_dir / base
 
-        if target.exists():
-            existing = target / "source.pdf"
-            same_source = existing.is_file() and _sha256(existing) == digest
-            if same_source:
-                if not force:
-                    manifest[digest] = {"slug": target.name, "source": str(pdf)}
-                    skipped += 1
-                    continue
-            else:
-                for index in range(2, 1000):
-                    candidate = papers_dir / f"{base}-{index}"
-                    if not candidate.exists():
-                        target = candidate
-                        break
+        if not in_place:
+            base = f"{added_at}__{_short_title(title, pdf.stem)}"
+            target = _free_target(papers_dir, base, digest)
 
+        assert target is not None
         target.mkdir(parents=True, exist_ok=True)
         shutil.copy2(pdf, target / "source.pdf")
         (target / "text.md").write_text(
@@ -192,12 +217,15 @@ def scan(inbox: Path, library: Path, force: bool = False) -> dict:
         (target / "pages.json").write_text(
             render_json(document), encoding="utf-8"
         )
-        _write_meta(target, title, source_ref(pdf, library), digest, added_at)
-        _touch_workspace_files(target)
+        if not in_place:
+            # 已有目录里的 meta / notes / state 属于用户，强制重解析时不能碰
+            _write_meta(target, title, source_ref(pdf, library), digest, added_at)
+            _touch_workspace_files(target)
 
         manifest[digest] = {"slug": target.name, "source": str(pdf)}
         added.append(
-            {"slug": target.name, "title": title, "added_at": added_at}
+            {"slug": target.name, "title": title, "added_at": added_at,
+             "in_place": in_place}
         )
 
     _save_manifest(library, manifest)

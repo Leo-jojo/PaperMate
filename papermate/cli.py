@@ -9,6 +9,11 @@ import argparse
 import sys
 from pathlib import Path
 
+from .audit import scan as audit_scan
+from .deck_build import build_deck, validate_pptx
+from .deck_check import check_deck, check_evidence, check_figures, summarize
+from .deck_new import check_layouts, from_matrix, from_paper, today
+from .deck_spec import Problem, parse_deck
 from .read import read_pages
 from .render import render_json, render_markdown
 from .scan import scan
@@ -43,24 +48,137 @@ def cmd_scan(args: argparse.Namespace) -> int:
         return 1
 
     result = scan(inbox, args.library, force=args.force)
-    for entry in result["added"]:
-        print(f"added   {entry['slug']}")
+    added = [e for e in result["added"] if not e.get("in_place")]
+    refreshed = [e for e in result["added"] if e.get("in_place")]
+    for entry in added:
+        print(f"added     {entry['slug']}")
+    for entry in refreshed:
+        print(f"refreshed {entry['slug']}")
     for name, error in result["errors"]:
-        print(f"error   {name}: {error}", file=sys.stderr)
+        print(f"error     {name}: {error}", file=sys.stderr)
     print(
-        f"added={len(result['added'])} "
+        f"added={len(added)} refreshed={len(refreshed)} "
         f"skipped={result['skipped']} errors={len(result['errors'])} "
         f"library={result['library']}"
     )
     return 0
 
 
+def _figure_without_library(deck, library) -> list[Problem]:
+    """有图块但没给 --library：图只能放占位框，早点说清楚。"""
+
+    if library is not None:
+        return []
+    count = sum(len(s.figures) for s in deck.slides)
+    if not count:
+        return []
+    return [
+        Problem("WARN", "文件", f"{count} 个图块未核对（没给 --library），构建时会放占位框")
+    ]
+
+
+def cmd_deck_check(args: argparse.Namespace) -> int:
+    deck, problems = parse_deck(args.slides)
+    problems += check_deck(deck)
+    if args.library:
+        problems += check_evidence(deck, args.library)
+        problems += check_figures(deck, args.library)
+    problems += _figure_without_library(deck, args.library)
+    for problem in problems:
+        print(problem)
+    print(
+        f"{args.slides}  pages={len(deck.slides)}  {summarize(problems)}"
+    )
+    return 1 if any(p.level == "FAIL" for p in problems) else 0
+
+
+def cmd_deck_build(args: argparse.Namespace) -> int:
+    deck, problems = parse_deck(args.slides)
+    problems += check_deck(deck)
+    if args.library:
+        problems += check_evidence(deck, args.library)
+        problems += check_figures(deck, args.library)
+    problems += _figure_without_library(deck, args.library)
+    for problem in problems:
+        print(problem)
+
+    fails = [p for p in problems if p.level == "FAIL"]
+    if fails:
+        print(f"拒绝构建：{len(fails)} 条 FAIL", file=sys.stderr)
+        return 1
+
+    out = args.out or args.slides.with_suffix(".pptx")
+    build_deck(deck, out, args.library)
+    issues = validate_pptx(
+        out, len(deck.slides), sum(1 for s in deck.slides if s.notes)
+    )
+    for issue in issues:
+        print(f"INVALID  {issue}", file=sys.stderr)
+    print(
+        f"{out}  slides={len(deck.slides)}  notes={sum(1 for s in deck.slides if s.notes)}  "
+        f"{'OK' if not issues else f'INVALID={len(issues)}'}"
+    )
+    return 0 if not issues else 1
+
+
+def cmd_audit(args: argparse.Namespace) -> int:
+    checked, findings = audit_scan(args.library)
+    for item in findings:
+        rel = item.file.relative_to(args.library)
+        print(f"FAIL  {rel}:{item.line}  {item.page}  {item.reason}")
+        print(f"      {item.quote[:60]}")
+    print(f"checked={checked} failed={len(findings)} library={args.library}")
+    return 1 if findings else 0
+
+
+def cmd_deck_new(args: argparse.Namespace) -> int:
+    if bool(args.matrix) == bool(args.paper):
+        print("需要且只需要一个来源：--matrix <matrix.md> 或 --paper <论文目录>", file=sys.stderr)
+        return 2
+
+    stamp = args.date or today()
+    if args.matrix:
+        library = args.library or _default_library(args.matrix)
+        skeleton = from_matrix(args.matrix, stamp, author=args.author, library=library)
+        source = args.matrix.parent.name
+    else:
+        skeleton = from_paper(args.paper, stamp, author=args.author)
+        source = args.paper.name.split("__")[-1][:20]
+
+    out = args.out or Path(f"{_slug(source)}.slides.md")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(skeleton.text, encoding="utf-8")
+
+    deck, problems = parse_deck(out)
+    fails = sum(1 for p in problems + check_deck(deck) if p.level == "FAIL")
+    bad_layouts = check_layouts(skeleton)
+    for layout in bad_layouts:
+        print(f"BAD LAYOUT  {layout}", file=sys.stderr)
+
+    print(f"{out}  pages={len(deck.slides)}  FAIL={fails}（骨架，待补是正常的）")
+    for item in skeleton.todos:
+        print(f"  待补  {item}")
+    return 0 if not bad_layouts else 1
+
+
+def _default_library(matrix: Path) -> Path | None:
+    """matrix.md 一般放在 <library>/matrix/ 下，默认就去那儿找 papers/。"""
+
+    candidate = matrix.parent.parent
+    return candidate if (candidate / "papers").is_dir() else None
+
+
+def _slug(text: str) -> str:
+    keep = [ch for ch in text if ch.isalnum() or ch in "-_"]
+    return ("".join(keep) or "deck") + ""
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="papermate",
-        description="PaperMate：把中文社科 PDF 还原成按页、可核对的 Markdown。",
+        description="PaperMate：中文社科 PDF 的按页读取，以及可核对的组会 PPTX。",
     )
-    parser.add_argument("--version", action="version", version="0.2.0")
+    parser.add_argument("--version", action="version", version="0.3.0")
     sub = parser.add_subparsers(dest="command", required=True)
 
     read = sub.add_parser("read", help="读取 PDF，输出 text.md / pages.json")
@@ -82,6 +200,42 @@ def build_parser() -> argparse.ArgumentParser:
     )
     scan.add_argument("--force", action="store_true", help="重新解析已扫描过的 PDF")
     scan.set_defaults(func=cmd_scan)
+
+    audit = sub.add_parser("audit", help="核对库里的「引文（Page N）」断言")
+    audit.add_argument(
+        "--library", type=Path, default=Path("research-library"), help="工作区目录"
+    )
+    audit.set_defaults(func=cmd_audit)
+
+    deck = sub.add_parser("deck", help="把受控 slides.md 转成可编辑 PPTX")
+    deck_sub = deck.add_subparsers(dest="deck_command", required=True)
+
+    deck_check = deck_sub.add_parser("check", help="校验 slides.md（证据、字数、溢出）")
+    deck_check.add_argument("slides", type=Path)
+    deck_check.add_argument(
+        "--library", type=Path, default=None, help="回查证据到该库的 text.md（如 research-library）"
+    )
+    deck_check.set_defaults(func=cmd_deck_check)
+
+    deck_build = deck_sub.add_parser("build", help="渲染为可编辑 PPTX（校验失败则拒绝）")
+    deck_build.add_argument("slides", type=Path)
+    deck_build.add_argument("--out", type=Path, default=None, help="输出 .pptx（默认同名）")
+    deck_build.add_argument(
+        "--library", type=Path, default=None, help="回查证据到该库的 text.md"
+    )
+    deck_build.set_defaults(func=cmd_deck_build)
+
+    deck_new = deck_sub.add_parser("new", help="从 matrix.md / brief.md 生成 slides.md 骨架")
+    source = deck_new.add_mutually_exclusive_group()
+    source.add_argument("--matrix", type=Path, default=None, help="从文献矩阵生成")
+    source.add_argument("--paper", type=Path, default=None, help="从某篇论文目录（brief.md）生成")
+    deck_new.add_argument("--out", type=Path, default=None, help="输出 .slides.md")
+    deck_new.add_argument("--author", default="", help="汇报人（写进封面）")
+    deck_new.add_argument(
+        "--library", type=Path, default=None, help="资料库目录（用于把矩阵行解析到论文、取图）"
+    )
+    deck_new.add_argument("--date", default=None, help="日期 YYYY-MM-DD（默认今天）")
+    deck_new.set_defaults(func=cmd_deck_new)
     return parser
 
 
