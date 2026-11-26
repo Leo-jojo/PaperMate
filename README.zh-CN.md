@@ -132,6 +132,7 @@ papermate deck build slides.md --library research-library --out deck.pptx
 - `bench/probe.py`：单篇版面探针
 - `bench/run.py`：语料结构分数表
 - `bench/regress.py`：v0.2 回归（段落/标题/表/图/脚注/行序/页眉残留）
+- `bench/render_check.py`：用 LibreOffice 真渲染，核对估算没算出来的排版问题（重叠、贴边、字体替换）
 - `bench/deck_regress.py`：deck 链路回归（正例必须能构建，反例必须被拦）
 - `bench/FINDINGS.md`：结论与决定
 

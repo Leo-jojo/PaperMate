@@ -200,11 +200,29 @@ def _check_overflow(deck: Deck) -> list[Problem]:
                     )
                 )
 
-        if layout.footer and slide.layout != "title":
-            ev = " ".join(f"{e.source}·{e.page}" for e in slide.evidence)
-            if ev and _text_height(ev, theme.EVIDENCE.w, theme.EVIDENCE.size) > theme.EVIDENCE.h + 0.5:
+        if slide.layout == "title":
+            continue
+        if len(slide.evidence) > theme.EVIDENCE_MAX:
+            problems.append(
+                Problem(
+                    "FAIL",
+                    slide.where,
+                    f"证据 {len(slide.evidence)} 条，超过 {theme.EVIDENCE_MAX} 条上限（挤不下，合并或拆页）",
+                )
+            )
+        # 渲染时是「来源 · 页码 · 原文」各占一行，必须按整行算，只算来源会低估
+        lines = [
+            f"{e.source} · {e.page} · {e.quote}" for e in slide.evidence
+        ]
+        if lines:
+            need = _text_height("\n".join(lines), theme.EVIDENCE.w, theme.EVIDENCE.size)
+            if need > theme.EVIDENCE.h + 0.5:
                 problems.append(
-                    Problem("FAIL", slide.where, "证据区溢出：证据太多，合并或拆页")
+                    Problem(
+                        "FAIL",
+                        slide.where,
+                        f"证据区溢出：需要 {need:.0f}pt，可用 {theme.EVIDENCE.h:.0f}pt",
+                    )
                 )
     return problems
 

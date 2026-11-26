@@ -67,7 +67,8 @@ LAYOUTS: dict[str, Layout] = {
 }
 
 # 证据区（除 title / section 外统一放在页面底部）
-EVIDENCE = Box("evidence", MARGIN_L, 452, CONTENT_W, 40, 11)
+EVIDENCE = Box("evidence", MARGIN_L, 446, CONTENT_W, 48, 10.5)
+EVIDENCE_MAX = 3
 
 # 标题长度上限（全角字符）
 TITLE_MAX = 24

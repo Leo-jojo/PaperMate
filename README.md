@@ -133,6 +133,7 @@ So the guarantee is not "the layout is pretty" — it is "every claim about a pa
 - `bench/probe.py`: single-paper layout probe
 - `bench/run.py`: corpus structure scorecard
 - `bench/regress.py`: v0.2 regression (paragraphs, headings, tables, figures, notes, line order, header leaks)
+- `bench/render_check.py`: render a deck with LibreOffice and check the real layout (text collisions, edge overflow, font substitution) against the estimator
 - `bench/deck_regress.py`: deck chain regression (positive fixture must build, negative must be blocked)
 - `bench/FINDINGS.md`: results and decisions
 

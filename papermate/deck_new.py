@@ -49,6 +49,23 @@ class Matrix:
     skipped: list[str] = field(default_factory=list)
 
 
+QUOTED = re.compile(r'["“「『]([^"”」』\n]{1,80})["”」』]')
+
+
+def _unquote(text: str) -> str:
+    """只用于标题。
+
+    标题是我们自己下的判断，不该带引号；bullet 不动——矩阵里 `任"某某"` 这种写法
+    去掉引号会粘成一个词，留着又在冒充引文，两难，所以留下来用 todo 提醒核对。
+    """
+
+    return QUOTED.sub(r"\1", text)
+
+
+def _quoted_count(text: str) -> int:
+    return len(QUOTED.findall(text))
+
+
 def plain(text: str) -> str:
     """去掉 Markdown 强调/代码标记与行内换行。"""
 
@@ -162,6 +179,8 @@ def _count_table(series: list[Block], i: int) -> int:
 
 
 FIGURE_CAP = 4
+# comparison 版式的表格，3 列时单格约 21 字/行、4 列约 16 字/行；超过两行的格子必然挤压
+WIDE_CELL = 34.0
 FIGURE_TITLE_PREFIX = re.compile(r"^\s*(?:图|Figure)\s*[0-9０-９一二三四五六七八九十]+\s*")
 
 
@@ -272,10 +291,17 @@ def from_matrix(
     todos.append("第 2 页：章节提要")
 
     for i, (claim_title, statements) in enumerate(doc.consensus, 1):
+        claim_title = _unquote(claim_title)
         lines += [f"## {_clip(claim_title)}  {{layout=claim}}", ""]
         lines += [f"> {claim_title}", ""]
+        quoted = sum(_quoted_count(statement) for statement in statements[:4])
         for statement in statements[:4]:
             lines.append(f"- {_clip(statement, 60)}")
+        if quoted:
+            todos.append(
+                f"第 {3 + i} 页（共识 {i}）：{quoted} 处引号是矩阵里的强调，"
+                "若当直接引语用要先核对原文，否则请去引号"
+            )
         if len(statements) < 2:
             lines.append("- （待补：第二、三篇各自的说法）")
         lines.append("")
@@ -286,10 +312,14 @@ def from_matrix(
         if len(rows) < 2:
             todos.append(f"「{axis_title}」没有可用的表格，已跳过")
             continue
-        lines += [f"## {_clip(axis_title)}  {{layout=comparison}}", ""]
+        title = _unquote(axis_title)
+        lines += [f"## {_clip(title)}  {{layout=comparison}}", ""]
         lines += _table(rows)
         lines.append("")
         _evidence_todo(lines)
+        wide = _wide_cells(rows)
+        if wide:
+            todos.append(f"「{title}」表有 {wide} 个单元格超宽（>{int(WIDE_CELL)} 字），构建前需压缩")
         todos.append(f"「{axis_title}」页：证据")
 
     budget = FIGURE_CAP
@@ -310,10 +340,13 @@ def from_matrix(
         lines.append("")
         _evidence_todo(lines)
         todos.append("空位表：证据")
+        wide = _wide_cells(doc.gaps)
+        if wide:
+            todos.append(f"空位表有 {wide} 个单元格超宽（>{int(WIDE_CELL)} 字），构建前需压缩")
 
     if doc.reminder:
         lines += ["## 名称不等于所指  {layout=claim}", ""]
-        lines.append(f"> {doc.reminder}")
+        lines.append(f"> {_clip(doc.reminder, 120)}")
         lines.append("")
         lines += ["- 同一批对象在四篇里有多个名称，不可默认等同", "- 综述时逐一交代所指范围与隶属关系"]
         lines.append("")
@@ -431,6 +464,14 @@ def _section(text: str, name: str) -> str:
                 if nxt.kind == "para":
                     return nxt.text
     return ""
+
+
+def _wide_cells(rows: list[list[str]]) -> int:
+    from .textwidth import fullwidth_len
+
+    return sum(
+        1 for row in rows for cell in row if fullwidth_len(cell) > WIDE_CELL
+    )
 
 
 def _table(rows: list[list[str]]) -> list[str]:

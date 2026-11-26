@@ -52,5 +52,6 @@ CLI 不可用时，才退回会话里的按页 PDF 工具或用户粘贴的文�
 - 中文字体不嵌入，只写字体名；溢出估算不读字体度量（本机可能没有中文字体）。
 - 只保留一个函数级接缝 `read_pages()`；不要引入引擎注册表，除非基准测试证明单一 PyMuPDF 不够。
 - 改版面逻辑后跑 `bench/regress.py`，要求：行序倒置 0、页眉残留 0、短段不显著增加。
+- 溢出的第一道是估算（`textwidth.py`，不读字体度量），第二道是实证：`python bench/render_check.py <deck.pptx>` 用 LibreOffice 真渲染成 PDF，查文字重叠、贴边、页数、字体替换。改了 `deck_theme.py` 的几何必须跑一次。
 - 改 deck 语法/版式/校验后跑 `bench/deck_regress.py`：`four-paper` 与 `single-paper` 必须 0 FAIL、能重开、图数相符，`negative` 必须被拦，`deck new` 两种来源都要能往返。
 - 改 skill 只改 `skills/papermate/`（正文 + `templates/`）。

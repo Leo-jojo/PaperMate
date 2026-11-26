@@ -114,6 +114,7 @@ title: ...
 | `--library` 下该页无可用的图像层（只能放占位框） | WARN |
 | 内容与 layout 不匹配（如 comparison 无表格） | FAIL |
 | 文本溢出（见第 7 节） | FAIL |
+| 证据块超过 3 条 | FAIL |
 | 演讲者备注缺失 | WARN |
 | 全 deck 页数不在 8–18 | WARN |
 
@@ -129,7 +130,7 @@ title: ...
 
 - 全角字符按 1.0 计，ASCII/半角按 0.5 计。
 - 估算高度 > 文本框高度 → FAIL，报「第 N 页 / 字段 `bullets[2]` / 需要 132pt，可用 96pt」。
-- 这是保守上界，宁可误报也不让文字压出版心。
+- 这是保守上界，宁可误报也不让文字压出版心。实证核对：`python bench/render_check.py <deck.pptx>`（需要 LibreOffice）会把成品真渲染一遍，查文字重叠、贴边与字体替换——估算漏掉的，它补上。
 
 ## 8. 示例
 
