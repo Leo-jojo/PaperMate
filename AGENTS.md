@@ -13,13 +13,15 @@ v0.1 的旧 CLI 已封存在 `v0.1-final` tag；v0.2 只保留按页读取，不
 
 | 工具 | 做法 |
 |---|---|
-| dsh | `./install.sh` → `~/.dsh/skills/papermate/`，用 `/papermate` 触发 |
-| OpenCode | `./install.sh --project` → `.opencode/skill/papermate/` |
-| Codex | `./install.sh` → `~/.agents/skills/papermate/`，或把 SKILL.md 并入 AGENTS.md |
-| Claude Code | `cp -R skills/papermate ~/.claude/skills/papermate` |
+| dsh | `./install.sh` → `~/.dsh/skills/papermate/`，用 `/papermate` 或自然语言触发 |
+| OpenCode | `./install.sh` → `~/.config/opencode/skills/papermate/`（`--project` → `.opencode/skill/`） |
+| Codex | `./install.sh` → `~/.codex/skills/papermate/`（Codex 也扫描 `~/.agents/skills/`，不要两处都装） |
+| Claude Code | `./install.sh` → `~/.claude/skills/papermate/`，用 `/papermate` 或自然语言触发 |
 | 其他 / API | 把 `skills/papermate/SKILL.md` 放进系统提示或项目指令文件 |
 
-skill 靠目录扫描发现，`dsh plugin add` 不安装 skill。
+skill 靠目录扫描发现，`dsh plugin add` 不安装 skill。`./install.sh` 会同时安装 CLI 与检测到的 harness skill；
+一行远程安装：`curl -fsSL https://raw.githubusercontent.com/hajiboom/PaperMate/main/install.sh | bash`。
+操作指南见 `docs/quickstart.zh-CN.md`，v0.4.0 实测见 `docs/cross-harness-test.zh-CN.md`。
 
 ## 读取流程
 

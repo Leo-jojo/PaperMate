@@ -1,4 +1,4 @@
-"""PaperMate CLI（v0.2 最小版）。
+"""PaperMate CLI：读取、核对、幻灯片与稿件格式检查。
 
     python -m papermate read <pdf> [--pages 1-3] [--out DIR]
 """
@@ -9,6 +9,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from . import __version__
 from .audit import scan as audit_scan
 from .deck_build import build_deck, validate_pptx
 from .deck_check import check_deck, check_evidence, check_figures, summarize
@@ -237,7 +238,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="papermate",
         description="PaperMate：中文社科 PDF 的按页读取，以及可核对的组会 PPTX。",
     )
-    parser.add_argument("--version", action="version", version="0.4.0")
+    parser.add_argument("--version", action="version", version=__version__)
     sub = parser.add_subparsers(dest="command", required=True)
 
     read = sub.add_parser("read", help="读取 PDF，输出 text.md / pages.json")

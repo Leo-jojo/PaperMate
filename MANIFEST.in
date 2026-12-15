@@ -1,0 +1,4 @@
+include install.sh
+include README.zh-CN.md
+recursive-include skills/papermate *
+recursive-include docs *.md

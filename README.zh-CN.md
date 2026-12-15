@@ -43,12 +43,23 @@ def read_pages(path, pages=None) -> Document: ...
 
 ## 安装
 
+一行命令（推荐；自动安装 `papermate` CLI，并把 skill 装到检测到的
+dsh / OpenCode / Codex / Claude Code）：
+
 ```bash
-git clone https://github.com/hajiboom/PaperMate.git
-cd PaperMate
-uv venv .venv && uv pip install -e . -p .venv   # 或 pip install -e .
-./install.sh                                     # 安装 skill 到 ~/.dsh/skills 与 ~/.agents/skills
+curl -fsSL https://raw.githubusercontent.com/hajiboom/PaperMate/main/install.sh | bash
 ```
+
+也可以从本地项目或 release 压缩包安装：
+
+```bash
+./install.sh --force
+```
+
+脚本会在缺少 `uv` 时自动安装 `uv`。第一次使用看这份中文操作指南：
+[`docs/quickstart.zh-CN.md`](docs/quickstart.zh-CN.md)。
+v0.4.0 在四个 harness 上的最小实测记录见
+[`docs/cross-harness-test.zh-CN.md`](docs/cross-harness-test.zh-CN.md)。
 
 ## 用法
 
@@ -151,6 +162,8 @@ papermate docx check 原稿.docx --format format.md --pdf 成品.pdf
 
 ## 文档
 
+- [`docs/quickstart.zh-CN.md`](docs/quickstart.zh-CN.md)：面向文科研究生的安装与操作指南
+- [`docs/cross-harness-test.zh-CN.md`](docs/cross-harness-test.zh-CN.md)：v0.4.0 跨 harness 最小实测与问题记录
 - [`docs/slides-md.md`](docs/slides-md.md)：`slides.md` 语法、布局与校验规则（P0 契约）
 - [`docs/format-md.md`](docs/format-md.md)：投稿改格式的 `format.md` 契约、可判定项与输出口径
 - [`docs/papermate-v0.3-ppt-research.md`](docs/papermate-v0.3-ppt-research.md)：v0.3 PPT 生成的调研与架构选择

@@ -43,12 +43,23 @@ If scanned PDFs show up later, add `read_pages_mineru()` with the same return ty
 
 ## Install
 
+One command (recommended; installs the `papermate` CLI and the skill for detected
+dsh / OpenCode / Codex / Claude Code):
+
 ```bash
-git clone https://github.com/hajiboom/PaperMate.git
-cd PaperMate
-uv venv .venv && uv pip install -e . -p .venv   # or pip install -e .
-./install.sh                                     # skill → ~/.dsh/skills and ~/.agents/skills
+curl -fsSL https://raw.githubusercontent.com/hajiboom/PaperMate/main/install.sh | bash
 ```
+
+Or install from a local checkout / release tarball:
+
+```bash
+./install.sh --force
+```
+
+The script installs `uv` if missing. New to the tool? Read the Chinese guide for
+liberal-arts graduate students: [`docs/quickstart.zh-CN.md`](docs/quickstart.zh-CN.md).
+A short smoke test across four harnesses is recorded in
+[`docs/cross-harness-test.zh-CN.md`](docs/cross-harness-test.zh-CN.md).
 
 ## Usage
 
@@ -119,6 +130,21 @@ What `deck check` actually enforces, beyond word counts and overflow:
 
 So the guarantee is not "the layout is pretty" — it is "every claim about a paper points at a page where that sentence exists". Grammar: [`docs/slides-md.md`](docs/slides-md.md).
 
+## Journal format checks (v0.4 P0)
+
+The user provides a `.docx` manuscript, a journal's guidelines (PDF/DOCX) and a sample article (PDF).
+Rules are natural language and the repository ships none of its own. The agent reads them and writes
+`format.md`; the CLI only measures and checks, never edits the manuscript:
+
+```bash
+papermate docx outline manuscript.docx --out <dir>   # paragraph/font/footnote/metadata/unparsed dump
+papermate style sample.pdf                           # sample font sizes and margins (approx.)
+papermate docx check manuscript.docx --format format.md --pdf final.pdf
+```
+
+`check` reports `PASS / FAIL / WARN / UNVERIFIED`: unknown keys FAIL, undecidable items are UNVERIFIED,
+and 0 FAIL is not a claim of full compliance. P0 has no `papermate format apply`; the agent writes a
+one-off script for the layout changes. Contract: [`docs/format-md.md`](docs/format-md.md).
 
 ## Known limits
 
@@ -139,7 +165,10 @@ So the guarantee is not "the layout is pretty" — it is "every claim about a pa
 
 ## Docs
 
+- [`docs/quickstart.zh-CN.md`](docs/quickstart.zh-CN.md): step-by-step guide for Chinese liberal-arts graduate students
+- [`docs/cross-harness-test.zh-CN.md`](docs/cross-harness-test.zh-CN.md): v0.4.0 smoke test across dsh / OpenCode / Codex / Claude Code
 - [`docs/slides-md.md`](docs/slides-md.md): `slides.md` grammar, layouts and validation rules (P0 contract)
+- [`docs/format-md.md`](docs/format-md.md): `format.md` contract for submission formatting checks
 - [`docs/papermate-v0.3-ppt-research.md`](docs/papermate-v0.3-ppt-research.md): v0.3 PPT-generation research and architecture rationale
 
 ## License

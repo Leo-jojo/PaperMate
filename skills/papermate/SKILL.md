@@ -24,7 +24,8 @@ whenToUse: 用户给出论文 PDF（一个或多个）或粘贴论文文本，�
 
 1. 运行 `papermate --version` 确认 CLI 可用。
 2. 可用：单篇用 `papermate read <pdf路径> --out research-library/papers/YYYY-MM-DD__短标题`；一批用 `papermate scan`，然后读生成的 `text.md`。
-3. 不可用：退回会话里的按页 PDF 工具（`pdf_read` / `read_document` / `read_pdf`），或让用户粘贴文本，并说明「仅基于片段，不能代替全文判断」。
+3. 只核对少数页时可以不写 `--out`，`papermate read <pdf> --pages N` 会直接把 Markdown 打印到 stdout。需要临时目录时放在当前工作区内；有些 harness 的 `/tmp` 在两次命令之间不共享，写到 `/tmp` 后下一次读取可能找不到。
+4. 不可用：退回当前 harness 的按页 PDF 读取工具（如 `pdf_read` / `read_document` / `read_pdf`），或让用户粘贴文本，并说明「仅基于片段，不能代替全文判断」。
 
 `text.md` 是派生文件，不是原文本身。它带 `<!-- Page N -->` 页码锚点；表格是 Markdown；图会单独列出并标「图内文字顺序不可靠」。`pages.json` 的 `blocks` 不含脚注（脚注在 `footnotes`），字符数比 `text.md` 少是正常的。
 
