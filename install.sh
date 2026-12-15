@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 安装 PaperMate CLI 与 skill。可在项目目录运行，也可通过一行命令远程运行：
-#   curl -fsSL https://raw.githubusercontent.com/hajiboom/PaperMate/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.sh | bash
 # 用法：
 #   ./install.sh                 安装 CLI，并安装 skill 到检测到的用户级目录
 #   ./install.sh --all           安装到所有支持的用户级目录（dsh / OpenCode / Codex / Claude Code）
@@ -65,7 +65,7 @@ else
   TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/papermate-install.XXXXXX")"
   trap 'rm -rf "$TMP_DIR"' EXIT
 
-  URL="${PAPERMATE_TARBALL_URL:-https://github.com/hajiboom/PaperMate/archive/refs/tags/v${VERSION}.tar.gz}"
+  URL="${PAPERMATE_TARBALL_URL:-https://github.com/Leo-jojo/PaperMate/archive/refs/tags/v${VERSION}.tar.gz}"
   echo "下载 PaperMate v${VERSION}..."
   curl -fsSL "$URL" -o "$TMP_DIR/papermate.tar.gz"
   tar -xzf "$TMP_DIR/papermate.tar.gz" -C "$TMP_DIR"

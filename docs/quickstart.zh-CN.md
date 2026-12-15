@@ -41,7 +41,7 @@ PaperMate 是一个**论文共读工具**：它不自己聊天，也不调用模
 在终端粘贴并执行这一行：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/hajiboom/PaperMate/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.sh | bash
 ```
 
 它会自动完成：
@@ -250,7 +250,7 @@ PaperMate 选择 **CLI + Skill**，而不是为每个 Agent 写插件：skill �
 重新执行一行命令并加上 `--force`：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/hajiboom/PaperMate/main/install.sh | bash -s -- --force
+curl -fsSL https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.sh | bash -s -- --force
 ```
 
 如果你是从 Git 仓库本地安装的：

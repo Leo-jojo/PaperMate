@@ -47,7 +47,7 @@ def read_pages(path, pages=None) -> Document: ...
 dsh / OpenCode / Codex / Claude Code）：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/hajiboom/PaperMate/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.sh | bash
 ```
 
 也可以从本地项目或 release 压缩包安装：

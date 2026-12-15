@@ -47,7 +47,7 @@ One command (recommended; installs the `papermate` CLI and the skill for detecte
 dsh / OpenCode / Codex / Claude Code):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/hajiboom/PaperMate/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.sh | bash
 ```
 
 Or install from a local checkout / release tarball:

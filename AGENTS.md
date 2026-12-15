@@ -20,7 +20,7 @@ v0.1 的旧 CLI 已封存在 `v0.1-final` tag；v0.2 只保留按页读取，不
 | 其他 / API | 把 `skills/papermate/SKILL.md` 放进系统提示或项目指令文件 |
 
 skill 靠目录扫描发现，`dsh plugin add` 不安装 skill。`./install.sh` 会同时安装 CLI 与检测到的 harness skill；
-一行远程安装：`curl -fsSL https://raw.githubusercontent.com/hajiboom/PaperMate/main/install.sh | bash`。
+一行远程安装：`curl -fsSL https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.sh | bash`。
 操作指南见 `docs/quickstart.zh-CN.md`，v0.4.0 实测见 `docs/cross-harness-test.zh-CN.md`。
 
 ## 读取流程
