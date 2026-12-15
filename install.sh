@@ -65,14 +65,9 @@ else
   TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/papermate-install.XXXXXX")"
   trap 'rm -rf "$TMP_DIR"' EXIT
 
-  URL="${PAPERMATE_TARBALL_URL:-https://github.com/hajiboom/PaperMate/releases/download/v${VERSION}/papermate-${VERSION}.tar.gz}"
+  URL="${PAPERMATE_TARBALL_URL:-https://github.com/hajiboom/PaperMate/archive/refs/tags/v${VERSION}.tar.gz}"
   echo "下载 PaperMate v${VERSION}..."
-  if ! curl -fsSL "$URL" -o "$TMP_DIR/papermate.tar.gz"; then
-    [[ -z "${PAPERMATE_TARBALL_URL:-}" ]] || exit 1
-    echo "Release 包下载失败，改从 tag 源码下载..."
-    curl -fsSL "https://github.com/hajiboom/PaperMate/archive/refs/tags/v${VERSION}.tar.gz" \
-      -o "$TMP_DIR/papermate.tar.gz"
-  fi
+  curl -fsSL "$URL" -o "$TMP_DIR/papermate.tar.gz"
   tar -xzf "$TMP_DIR/papermate.tar.gz" -C "$TMP_DIR"
   PYPROJECT="$(find "$TMP_DIR" -maxdepth 2 -name pyproject.toml | head -n 1)"
   [[ -n "$PYPROJECT" ]] || { echo "下载的压缩包结构不对，找不到 pyproject.toml" >&2; exit 1; }

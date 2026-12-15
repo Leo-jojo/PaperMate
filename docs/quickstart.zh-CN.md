@@ -46,7 +46,7 @@ curl -fsSL https://raw.githubusercontent.com/hajiboom/PaperMate/main/install.sh 
 
 它会自动完成：
 
-1. 下载 PaperMate v0.4.0 的 release 包；
+1. 下载 PaperMate v0.4.0 源码包（GitHub tag）；
 2. 如果电脑里没有 `uv`，自动安装 `uv`；
 3. 安装 `papermate` 命令行工具（需要 Python 3.10+，`uv` 会自动处理）；
 4. 检测你装过的 Agent，把 skill 放进对应目录。
