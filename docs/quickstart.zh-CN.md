@@ -66,8 +66,9 @@ curl -fsSL https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.sh 
 3. 安装 `papermate` 命令行工具（需要 Python 3.10+，`uv` 会自动处理）；
 4. 检测你装过的 Agent，把 skill 放进对应目录。
 
-不需要先 `git clone`，也不需要手动改 PATH。看到 `已安装 papermate 0.4.0` 和各 Agent 的
-`已安装 skill：...` 就完成了。**然后重开终端并重启 Agent（或新开会话）。**
+不需要先 `git clone`，也不需要手动改 PATH。Windows 看到 `Installed papermate 0.4.0` 和
+`Installed skill: ...`，macOS/Linux 看到 `已安装 papermate 0.4.0` 和 `已安装 skill：...`
+就完成了。**然后重开终端并重启 Agent（或新开会话）。**
 
 执行后可以检查一下：
 

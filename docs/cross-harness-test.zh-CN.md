@@ -50,9 +50,11 @@
 
 - **Windows 原生**：新增 `install.ps1`（PowerShell 5.1 / 7），一行命令
   `irm .../install.ps1 | iex`；自动下载 tag zip、按需安装 uv、安装 CLI 并把 skill
-  复制到检测到的 Agent 目录，自动处理用户 PATH。用便携版 PowerShell 7.4.6 在
-  Linux 上模拟运行过 PowerShell 脚本的 `-File`、管道 `Invoke-Expression`、只装 skill、
-  CLI 安装分支（核心路径与 skill 复制均通过）。**尚未在真实 Windows 机器上执行**。
+  复制到检测到的 Agent 目录，自动处理用户 PATH。脚本保持纯 ASCII、无 BOM，避免
+  Windows PowerShell 5.1 代码页与 `irm | iex` 的 BOM 解析问题。用便携版 PowerShell
+  7.4.6 在 Linux 上模拟运行过 `-File`、`Invoke-Expression`（含本地 HTTP 取脚本）、
+  只装 skill、CLI 安装分支（核心路径与 skill 复制均通过）。**尚未在真实 Windows
+  机器上执行**。
 - **macOS/Linux**：`install.sh` 去掉了 bash 4 才有的 `mapfile` 和 `-u`，避免 macOS
   自带 bash 3.2 报错；LTS/Linux 环境已实测本地与远程安装。
 

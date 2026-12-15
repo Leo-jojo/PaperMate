@@ -1,10 +1,13 @@
-﻿# 安装 PaperMate CLI 与 skill（Windows PowerShell 5.1 / PowerShell 7）。
-# 一行安装（在 PowerShell 里执行）：
+# PaperMate installer for Windows PowerShell 5.1 / PowerShell 7.
+# One-line install (in PowerShell):
 #   irm https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.ps1 | iex
-# 更新（覆盖已有 skill）：
+# Upgrade (overwrite existing skill):
 #   $env:PAPERMATE_FORCE=1; irm https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.ps1 | iex
-# 参数也可通过环境变量设置：PAPERMATE_FORCE=1、PAPERMATE_ALL=1、PAPERMATE_NO_CLI=1、
-# PAPERMATE_PROJECT=1、PAPERMATE_TARGET=<目录>、PAPERMATE_VERSION=<版本>。
+# Options can also be set through environment variables:
+#   PAPERMATE_FORCE=1, PAPERMATE_ALL=1, PAPERMATE_NO_CLI=1, PAPERMATE_PROJECT=1,
+#   PAPERMATE_TARGET=<dir>, PAPERMATE_VERSION=<version>
+# This file is intentionally ASCII-only without BOM so that both local execution on
+# Windows PowerShell 5.1 and `irm ... | iex` work on every system code page.
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
@@ -17,7 +20,7 @@ $NoCli = ($env:PAPERMATE_NO_CLI -eq "1")
 $Project = ($env:PAPERMATE_PROJECT -eq "1")
 $CustomTarget = $env:PAPERMATE_TARGET
 
-# 也支持从文件运行：.\install.ps1 -Force / -All / -Project / -NoCli / -Target DIR / -Version X
+# Also support running as a file: .\install.ps1 -Force / -All / -Project / -NoCli / -Target DIR / -Version X
 for ($i = 0; $i -lt $args.Count; $i++) {
   switch -Regex ($args[$i]) {
     '^(-|--)(all)$' { $All = $true }
@@ -26,7 +29,7 @@ for ($i = 0; $i -lt $args.Count; $i++) {
     '^(-|--)(project)$' { $Project = $true }
     '^(-|--)(version)$' { if ($i + 1 -lt $args.Count) { $i++; $Version = $args[$i] } }
     '^(-|--)(target)$' { if ($i + 1 -lt $args.Count) { $i++; $CustomTarget = $args[$i] } }
-    default { throw "未知参数：$($args[$i])" }
+    default { throw "Unknown option: $($args[$i])" }
   }
 }
 
@@ -49,7 +52,7 @@ try {
     $SourceUrl = "https://github.com/Leo-jojo/PaperMate/archive/refs/tags/v$Version.zip"
   }
   $Archive = Join-Parts $TempDir @("papermate.zip")
-  Write-Host "下载 PaperMate v$Version..."
+  Write-Host "Downloading PaperMate v$Version..."
   if (Test-Path -LiteralPath $SourceUrl) {
     Copy-Item -LiteralPath $SourceUrl -Destination $Archive
   } else {
@@ -58,28 +61,28 @@ try {
   Expand-Archive -LiteralPath $Archive -DestinationPath $TempDir -Force
 
   $Pyproject = Get-ChildItem -Path $TempDir -Recurse -Filter "pyproject.toml" -File | Select-Object -First 1
-  if (-not $Pyproject) { throw "下载的压缩包结构不对，找不到 pyproject.toml" }
+  if (-not $Pyproject) { throw "Invalid archive: pyproject.toml not found" }
   $Root = $Pyproject.Directory.FullName
   $Src = Join-Parts $Root @("skills", "papermate")
   if (-not (Test-Path -LiteralPath (Join-Parts $Src @("SKILL.md")))) {
-    throw "找不到 skills/papermate/SKILL.md"
+    throw "skills/papermate/SKILL.md not found"
   }
 
-  # ---------- 安装 CLI ----------
+  # ---------- Install CLI ----------
   if (-not $NoCli) {
     $uv = Get-Command uv -ErrorAction SilentlyContinue
     if (-not $uv) {
-      Write-Host "未检测到 uv，正在安装 uv..."
+      Write-Host "uv not found; installing uv..."
       Invoke-RestMethod -Uri "https://astral.sh/uv/install.ps1" | Invoke-Expression
       $uvBin = Join-Parts $HomeDir @(".local", "bin")
       if (Test-Path -LiteralPath $uvBin) { $env:PATH = "$uvBin$PathSep$env:PATH" }
       $uv = Get-Command uv -ErrorAction SilentlyContinue
     }
     if (-not $uv) {
-      throw "uv 安装后仍不在 PATH 中。请重开 PowerShell 后再运行本命令。"
+      throw "uv is still not in PATH after installation. Reopen PowerShell and run this command again."
     }
 
-    Write-Host "安装/更新 papermate CLI..."
+    Write-Host "Installing/updating papermate CLI..."
     & uv tool install --force --quiet $Root
 
     $BinDir = Join-Parts $HomeDir @(".local", "bin")
@@ -97,7 +100,7 @@ try {
             $newUserPath = $BinDir
           }
           [Environment]::SetEnvironmentVariable("Path", $newUserPath, "User")
-          Write-Host "已把 $BinDir 加入用户 PATH（新开终端后生效）。"
+          Write-Host "Added $BinDir to user PATH (reopen terminal to take effect)."
         }
       }
     }
@@ -105,13 +108,13 @@ try {
     $pm = Get-Command papermate -ErrorAction SilentlyContinue
     if ($pm) {
       $ver = (& papermate --version) 2>$null
-      Write-Host "已安装 papermate $ver"
+      Write-Host "Installed papermate $ver"
     } else {
-      Write-Host "提示：CLI 已装在 $BinDir，但当前 PowerShell 的 PATH 还没有它；请重开终端。"
+      Write-Host "Note: CLI is installed at $BinDir, but not in current PowerShell PATH; reopen terminal."
     }
   }
 
-  # ---------- 选择 skill 安装目录 ----------
+  # ---------- Choose skill targets ----------
   $Targets = @()
   if ($CustomTarget) {
     $Targets += $CustomTarget
@@ -146,13 +149,13 @@ try {
 
   foreach ($Dst in $Targets) {
     if ((Test-Path -LiteralPath $Dst) -and (-not $Force)) {
-      Write-Host "已存在，跳过：$Dst（设置 PAPERMATE_FORCE=1 或用 -Force 覆盖）"
+      Write-Host "Already exists, skipped: $Dst (set PAPERMATE_FORCE=1 or pass -Force to overwrite)"
       continue
     }
     if (Test-Path -LiteralPath $Dst) { Remove-Item -LiteralPath $Dst -Recurse -Force }
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Dst) | Out-Null
     Copy-Item -LiteralPath $Src -Destination $Dst -Recurse -Force
-    Write-Host "已安装 skill：$Dst"
+    Write-Host "Installed skill: $Dst"
   }
 
   $Legacy = Join-Parts $HomeDir @(".agents", "skills", "papermate")
@@ -160,15 +163,14 @@ try {
     $usesLegacy = $false
     foreach ($t in $Targets) { if ($t -ieq $Legacy) { $usesLegacy = $true } }
     if (-not $usesLegacy) {
-      Write-Host "提示：检测到旧位置 $Legacy，可能让 Codex 列出重复 skill。确认无其他工具依赖后可删除它。"
+      Write-Host "Note: found legacy location $Legacy. Delete it if no other tool depends on it to avoid duplicate skills in Codex."
     }
   }
 
   Write-Host ""
-  Write-Host "下一步："
-  Write-Host "  重启 Agent（或新开会话），在放论文的文件夹里直接说「帮我读一下这篇论文」。"
-  Write-Host "  dsh 也可以用 /papermate 触发。"
-  Write-Host "  OpenCode / Codex / Claude Code 直接说需求即可，必要时说「用 papermate 技能读这篇论文」。"
+  Write-Host "Next steps:"
+  Write-Host "  Restart your Agent (or open a new session), then in the folder with your papers say:"
+  Write-Host "  `"Help me read this paper.`" (dsh can also use /papermate)"
 } finally {
   if (Test-Path -LiteralPath $TempDir) {
     Remove-Item -LiteralPath $TempDir -Recurse -Force -ErrorAction SilentlyContinue
