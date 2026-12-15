@@ -1,7 +1,7 @@
 ---
 name: papermate
-description: 社科论文共读工作流，尤其中文知网论文。当用户要求读论文、判断是否值得读/水不水/能不能引用、解释理论或方法、批判论文、准备组会汇报与讲稿、做文献矩阵或周报、保存阅读判断时使用。
-whenToUse: 用户给出论文 PDF（一个或多个）或粘贴论文文本，或提到读论文、组会、汇报、文献综述、文献矩阵、周报时。
+description: 社科论文共读与投稿善后工作流，尤其中文知网论文。当用户要求读论文、判断是否值得读/水不水/能不能引用、解释理论或方法、批判论文、准备组会汇报与讲稿、做文献矩阵或周报、保存阅读判断，或按某期刊稿约/样例改已写完稿件的格式并核对时使用。
+whenToUse: 用户给出论文 PDF（一个或多个）或粘贴论文文本，或提到读论文、组会、汇报、文献综述、文献矩阵、周报时；或用户给出原稿 docx 与稿约/样例，要求按期刊格式改稿、投稿前核对时。
 ---
 
 # PaperMate 共读工作流
@@ -126,6 +126,7 @@ research-library/
 | 写综述 / 开题文献综述 / 这几篇能引出什么题目 | `review.md` | `templates/review.md` |
 | 这周读了什么？给导师汇报一下进度 | `weekly/YYYY-WXX.md` | `templates/weekly.md` |
 | 记一下这个想法 / 保存这个判断 | 追加 `notes.md`、`state.md`，可更新 `meta.md` | `templates/notes.md`、`templates/state.md` |
+| 按某期刊格式改稿 / 投稿前核对 | 读稿约与样例 → `format.md` → 改 docx → `docx check` | `templates/format.md` |
 
 - **横向对比**（内部叫矩阵）：读各篇 `brief.md` 与 `meta.md` 汇总，缺字段写「未提供」，不要猜。没有 `brief.md` 就先补卡片或直接标"未提供"。
 - **周报**：读本周 `notes.md` 与 `matrix.md` 归纳，区分"论文之间的共识"与"分歧"。
@@ -149,6 +150,25 @@ research-library/
 6. 引用核对失败最常见的三种原因：页码错、把概括写成了引号句、数字被转写（"90%" vs "百分之九十"）。三种都回 `text.md` 抄原文，不要让用户去猜。
 7. 查不到就写进「需人工确认」，不要写进 deck；生成后告诉用户「哪些页的证据是核对过的」。
 
+## 改格式 / 投稿善后（只处理已写完的稿，不写正文）
+
+边界：只动版式、结构标记、引注体例、元数据；**不改任何字句**。用户给的规则源是自然语言——稿约（PDF/DOCX）、样例刊文（PDF）、口头补充——不要要求用户先写成结构化规则文件。
+
+1. 原稿只接 `.docx`（`.doc` 先转 `.docx`）。PDF 是成品，不能改版式；PDF 只用于读样例或成品实证核对。
+2. 先量再判：
+   - `papermate style 样例.pdf` 量样例的字体/字号/版心（≈；字体名可能是嵌入子集名，看字号层级）；
+   - `papermate read 稿约.pdf --out <临时目录>`（或 `docx outline` 读 docx 稿约）读规则原文；
+   - `papermate docx outline 原稿.docx --out <目录>` 倒出段落序号、样式、实际字体字号、脚注、页眉页脚、元数据、`unparsed`。
+3. 把规则源读懂后写 `<论文目录>/format.md`：**规则清单（每条带依据）/ 角色标注 / 可判定项 / 需人工确认**。骨架见 `templates/format.md`，固定词汇见 `docs/format-md.md`。`source_sha256` 填 outline 里的值。
+4. 对照样例与 outline 判断：哪个段是几级标题、摘要/关键词/目次/图题/作者注角色；样例量出来的字号和稿约文字冲突时，以稿约为主、样例补充未写明的版式，并在需人工确认里说明。
+5. 改版式：P0 没有 `papermate format apply`，由你写一次性脚本（python-docx 或 Word/WPS）按 `format.md` 的角色执行。常见坑：
+   - 作者注是**自定义标记脚注**（`*`，`customMarkFollows`），不占自动编号；`footnotes.xml` 里 id 0 是 `continuationSeparator`，不是作者注，删错会损坏文件；
+   - 匿名版是删掉作者段落与作者注脚注后**另存**，不要手改同一个文件；删完检查正文/页眉/脚注/元数据里都没有姓名、单位、项目号；
+   - 元数据清 `docProps/core.xml` 的 `dc:creator` / `cp:lastModifiedBy`、`app.xml` 的 `Company`，并把 `docProps/custom.xml` 的自定义属性（WPS 用户 ID）清空；
+   - 页码是 Word 域名，改完用 Word/WPS 或 LibreOffice 打开更新一次再导出 PDF。
+6. 改完必须验：`papermate docx check 原稿.docx --format format.md --pdf 成品.pdf`，0 FAIL 才能交付。`UNVERIFIED` 要原样告诉用户（哪些判不了、为什么）。`pages` 没给 `--pdf` 时是 UNVERIFIED，不是通过。
+7. 缺精确页码（直接引用期刊论文只标了全文起止页）、引注体例是否合规、英文摘要校对——写进需人工确认，**不要为满足格式去猜或补页码**。匿名投稿版与署名版分开交付，并说明正式投稿用匿名版。
+
 ## 社科论文评价维度
 
 - **问题意识**：真问题还是政策口号包装？有无现实意义？
@@ -169,6 +189,8 @@ research-library/
 
 - 不要自己再写或跑一条 PDF 清洗管线；用现成的按页读取工具。
 - 不要让模型直接拼 PPTX XML 或 LaTeX/Beamer；只写 `slides.md`，版式交给 `papermate deck build`。
+- 不要把某一本期刊的规则、字号、稿约内容写进 skill 或 CLI；规则是用户输入，只写进本次的 `format.md`。
+- 不要在格式阶段改写正文句子或替作者猜引文页码；只改版式/结构/引注体例/元数据。
 - 不要写 Web UI、数据库、向量检索、独立聊天服务。
 - 不要生成"看起来很完整但没有原文支撑"的综述。
 - 用户只给了摘要或片段时，说明「仅基于片段，不能代替全文判断」。

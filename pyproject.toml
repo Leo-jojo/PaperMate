@@ -1,11 +1,11 @@
 [project]
 name = "papermate"
-version = "0.3.0"
+version = "0.4.0"
 description = "按页、可核对的 PDF 读取与组会 PPTX 生成（文科论文），配合 Agent Skill 使用"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-dependencies = ["pymupdf>=1.24", "python-pptx>=1.0"]
+dependencies = ["pymupdf>=1.24", "python-pptx>=1.0", "python-docx>=1.0", "lxml>=4.9"]
 
 [project.scripts]
 papermate = "papermate.cli:main"

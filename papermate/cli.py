@@ -14,6 +14,10 @@ from .deck_build import build_deck, validate_pptx
 from .deck_check import check_deck, check_evidence, check_figures, summarize
 from .deck_new import check_layouts, from_matrix, from_paper, today
 from .deck_spec import Problem, parse_deck
+from .docx_outline import outline_docx, render_outline_markdown
+from .format_check import check_format, check_generic, summarize as summarize_format
+from .format_spec import parse_format
+from .pdf_style import render_style_markdown, style_probe
 from .read import read_pages
 from .render import render_json, render_markdown
 from .scan import scan
@@ -161,6 +165,61 @@ def cmd_deck_new(args: argparse.Namespace) -> int:
     return 0 if not bad_layouts else 1
 
 
+def cmd_docx_outline(args: argparse.Namespace) -> int:
+    data = outline_docx(args.docx)
+    markdown = render_outline_markdown(data)
+    if args.out:
+        out = Path(args.out)
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "outline.md").write_text(markdown, encoding="utf-8")
+        (out / "outline.json").write_text(
+            __import__("json").dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        s = data["stats"]
+        print(f"outline.md   {out / 'outline.md'}")
+        print(f"outline.json {out / 'outline.json'}")
+        print(
+            f"paragraphs={s['paragraphs']} tables={s['tables']} figures={s['figures']} "
+            f"footnotes={s['footnotes']} chars={s['chars_body_no_space']}"
+        )
+        if data["unparsed"]:
+            kinds = ", ".join(u["kind"] for u in data["unparsed"])
+            print(f"UNPARSED  {kinds}")
+    else:
+        sys.stdout.write(markdown)
+    return 0
+
+
+def cmd_docx_check(args: argparse.Namespace) -> int:
+    data = outline_docx(args.docx)
+    pdf = style_probe(args.pdf) if args.pdf else None
+    if args.format:
+        spec = parse_format(args.format)
+        results = check_format(data, spec, pdf)
+    else:
+        results = check_generic(data, pdf)
+    for result in results:
+        print(result)
+    print(
+        f"{args.docx}  paragraphs={data['stats']['paragraphs']}  "
+        f"footnotes={data['stats']['footnotes']}  {summarize_format(results)}"
+    )
+    return 1 if any(r.level == "FAIL" for r in results) else 0
+
+
+def cmd_style(args: argparse.Namespace) -> int:
+    data = style_probe(args.pdf)
+    if args.json:
+        import json
+
+        data = dict(data)
+        data.pop("pages_text", None)
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        sys.stdout.write(render_style_markdown(data))
+    return 0
+
+
 def _default_library(matrix: Path) -> Path | None:
     """matrix.md 一般放在 <library>/matrix/ 下，默认就去那儿找 papers/。"""
 
@@ -178,7 +237,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="papermate",
         description="PaperMate：中文社科 PDF 的按页读取，以及可核对的组会 PPTX。",
     )
-    parser.add_argument("--version", action="version", version="0.3.0")
+    parser.add_argument("--version", action="version", version="0.4.0")
     sub = parser.add_subparsers(dest="command", required=True)
 
     read = sub.add_parser("read", help="读取 PDF，输出 text.md / pages.json")
@@ -236,6 +295,25 @@ def build_parser() -> argparse.ArgumentParser:
     )
     deck_new.add_argument("--date", default=None, help="日期 YYYY-MM-DD（默认今天）")
     deck_new.set_defaults(func=cmd_deck_new)
+
+    docx = sub.add_parser("docx", help="倒出 docx 结构，并按 format.md 核对（只量/只验，不改）")
+    docx_sub = docx.add_subparsers(dest="docx_command", required=True)
+
+    docx_outline = docx_sub.add_parser("outline", help="导出 outline.md / outline.json")
+    docx_outline.add_argument("docx", type=Path)
+    docx_outline.add_argument("--out", type=Path, default=None, help="输出目录（省略则打印 Markdown）")
+    docx_outline.set_defaults(func=cmd_docx_outline)
+
+    docx_check = docx_sub.add_parser("check", help="按 format.md 核对 docx")
+    docx_check.add_argument("docx", type=Path)
+    docx_check.add_argument("--format", type=Path, default=None, help="format.md（模型读稿约/样例后的底稿）")
+    docx_check.add_argument("--pdf", type=Path, default=None, help="渲染后的 PDF（核对页数、脚注显示编号）")
+    docx_check.set_defaults(func=cmd_docx_check)
+
+    style = sub.add_parser("style", help="量样例/成品 PDF 的字体、字号与版心边距（估算）")
+    style.add_argument("pdf", type=Path)
+    style.add_argument("--json", action="store_true", help="输出 JSON")
+    style.set_defaults(func=cmd_style)
     return parser
 
 

@@ -119,6 +119,18 @@ papermate deck build slides.md --library research-library --out deck.pptx
 
 所以这个工具的保证不是"版式好看"，而是"每一句关于论文的话，都指得出那一页的那句话"。语法见 [`docs/slides-md.md`](docs/slides-md.md)。
 
+## 投稿改格式（v0.4 P0）
+
+用户给原稿 `.docx`、稿约（PDF/DOCX）和样例刊文（PDF）；规则源是自然语言，**仓库不内置任何期刊规则**。Agent 读懂后写 `format.md`，CLI 只量、只验，不改稿：
+
+```bash
+papermate docx outline 原稿.docx --out <目录>       # outline.md/json：段落/字体字号/脚注/页眉页脚/元数据/unparsed
+papermate style 样例.pdf                             # 样例的字体、字号、版心边距（≈）
+papermate docx check 原稿.docx --format format.md --pdf 成品.pdf
+```
+
+`format.md` 四块：规则清单（每条带依据）/ 角色标注 / 可判定项 / 需人工确认。`check` 输出 `PASS / FAIL / WARN / UNVERIFIED`：未知键 FAIL，判不了的报 UNVERIFIED，**0 FAIL ≠ 合规**；`--pdf` 才核对页数与脚注显示编号。`apply` 不在 P0（由 Agent 写一次性脚本改版式）。契约见 [`docs/format-md.md`](docs/format-md.md)。
+
 ## 已知边界
 
 - **扫描件**：没有 OCR，页面会被标记为"扫描页，需 OCR"，不会假装读过。
@@ -134,11 +146,13 @@ papermate deck build slides.md --library research-library --out deck.pptx
 - `bench/regress.py`：v0.2 回归（段落/标题/表/图/脚注/行序/页眉残留）
 - `bench/render_check.py`：用 LibreOffice 真渲染，核对估算没算出来的排版问题（重叠、贴边、字体替换）
 - `bench/deck_regress.py`：deck 链路回归（正例必须能构建，反例必须被拦）
+- `bench/format_regress.py`：format 链路回归（正例 0 FAIL、反例被拦、未知键 FAIL、未解析结构必须报出）
 - `bench/FINDINGS.md`：结论与决定
 
 ## 文档
 
 - [`docs/slides-md.md`](docs/slides-md.md)：`slides.md` 语法、布局与校验规则（P0 契约）
+- [`docs/format-md.md`](docs/format-md.md)：投稿改格式的 `format.md` 契约、可判定项与输出口径
 - [`docs/papermate-v0.3-ppt-research.md`](docs/papermate-v0.3-ppt-research.md)：v0.3 PPT 生成的调研与架构选择
 
 ## 许可

@@ -30,6 +30,7 @@ skill 靠目录扫描发现，`dsh plugin add` 不安装 skill。
 5. 标了「扫描页 / 需回原 PDF 核对 / 顺序不可靠」的地方，回原文件确认，不要从残片推断。
 6. 核对既有笔记：`papermate audit --library research-library`，把库里「"引文"（Page N）」的断言回查原文，非零即有不实引用。
 7. 组会：`papermate deck new --matrix <matrix.md>`（或 `--paper <目录>`）生成骨架 → 补判断与证据 → `papermate deck check <slides.md> --library research-library`（0 FAIL）→ `papermate deck build`。
+8. 投稿改格式：`papermate style <样例.pdf>` + `papermate docx outline <原稿.docx>` 量出样例版式与原稿结构 → Agent 读稿约/样例后写 `format.md` → 改版式（P0 由 Agent 写一次性脚本）→ `papermate docx check <原稿.docx> --format format.md --pdf <成品.pdf>`（0 FAIL 才可交付；UNVERIFIED 不计通过）。契约见 `docs/format-md.md`。
 
 CLI 不可用时，才退回会话里的按页 PDF 工具或用户粘贴的文本。
 
@@ -55,3 +56,4 @@ CLI 不可用时，才退回会话里的按页 PDF 工具或用户粘贴的文�
 - 溢出的第一道是估算（`textwidth.py`，不读字体度量），第二道是实证：`python bench/render_check.py <deck.pptx>` 用 LibreOffice 真渲染成 PDF，查文字重叠、贴边、页数、字体替换。改了 `deck_theme.py` 的几何必须跑一次。
 - 改 deck 语法/版式/校验后跑 `bench/deck_regress.py`：`four-paper` 与 `single-paper` 必须 0 FAIL、能重开、图数相符，`negative` 必须被拦，`deck new` 两种来源都要能往返。
 - 改 skill 只改 `skills/papermate/`（正文 + `templates/`）。
+- 稿件格式核对（v0.4 P0）：`docx_outline.py`（倒出 docx 结构，不认识的进 `unparsed`）、`pdf_style.py`（样例/成品版式探针）、`format_spec.py`（解析 Agent 写的 `format.md`）、`format_check.py`（按可判定项核对）。CLI 只量、只验，不改稿；规则是用户输入的自然语言，仓库不内置任何期刊规则。契约在 `docs/format-md.md`。改断言/解析后跑 `bench/format_regress.py`（正例 0 FAIL、反例必须被拦、未知键必须 FAIL、文本框必须进 unparsed）。
