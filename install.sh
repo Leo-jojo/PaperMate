@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# 安装 PaperMate CLI 与 skill。可在项目目录运行，也可通过一行命令远程运行：
+# 安装 PaperMate CLI 与 skill（macOS / Linux / WSL）。
+# 一行安装：
 #   curl -fsSL https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.sh | bash
+# Windows 请在 PowerShell 里使用 install.ps1。
 # 用法：
 #   ./install.sh                 安装 CLI，并安装 skill 到检测到的用户级目录
 #   ./install.sh --all           安装到所有支持的用户级目录（dsh / OpenCode / Codex / Claude Code）
@@ -9,7 +11,7 @@
 #   ./install.sh --force         覆盖已存在的同名 skill
 #   ./install.sh --no-cli        跳过 CLI 安装，只安装 skill
 #   ./install.sh --version X.Y.Z 指定要下载的版本（远程模式）
-set -euo pipefail
+set -eo pipefail
 
 VERSION="0.4.0"
 FORCE=0
@@ -18,7 +20,17 @@ NO_CLI=0
 TARGETS=()
 
 usage() {
-  sed -n '2,12p' "${BASH_SOURCE[0]:-$0}" | sed 's/^# \{0,1\}//'
+  cat <<'EOF'
+安装 PaperMate CLI 与 skill（macOS / Linux / WSL）。
+用法：
+  ./install.sh                 安装 CLI，并安装 skill 到检测到的用户级目录
+  ./install.sh --all           安装到所有支持的用户级目录（dsh / OpenCode / Codex / Claude Code）
+  ./install.sh --project       只安装 skill 到当前项目目录
+  ./install.sh --target DIR    只安装 skill 到指定目录
+  ./install.sh --force         覆盖已存在的同名 skill
+  ./install.sh --no-cli        跳过 CLI 安装，只安装 skill
+  ./install.sh --version X.Y.Z 指定要下载的版本（远程模式）
+EOF
   exit "${1:-0}"
 }
 
@@ -28,7 +40,7 @@ while [[ $# -gt 0 ]]; do
       TARGETS+=(
         "$PWD/.dsh/skills/papermate"
         "$PWD/.agents/skills/papermate"
-        "$PWD/.opencode/skill/papermate"
+        "$PWD/.opencode/skills/papermate"
         "$PWD/.claude/skills/papermate"
       )
       shift
@@ -69,7 +81,7 @@ else
   echo "下载 PaperMate v${VERSION}..."
   curl -fsSL "$URL" -o "$TMP_DIR/papermate.tar.gz"
   tar -xzf "$TMP_DIR/papermate.tar.gz" -C "$TMP_DIR"
-  PYPROJECT="$(find "$TMP_DIR" -maxdepth 2 -name pyproject.toml | head -n 1)"
+  PYPROJECT="$(find "$TMP_DIR" -name pyproject.toml | head -n 1)"
   [[ -n "$PYPROJECT" ]] || { echo "下载的压缩包结构不对，找不到 pyproject.toml" >&2; exit 1; }
   ROOT="${PYPROJECT%/pyproject.toml}"
 fi
@@ -106,16 +118,13 @@ if [[ $NO_CLI -eq 0 ]]; then
 fi
 
 # ---------- 选择 skill 安装目录 ----------
-all_user_targets() {
-  printf '%s\n' \
-    "$HOME/.dsh/skills/papermate" \
-    "$HOME/.config/opencode/skills/papermate" \
-    "$HOME/.codex/skills/papermate" \
-    "$HOME/.claude/skills/papermate"
-}
-
 if [[ ${#TARGETS[@]} -eq 0 && $ALL -eq 1 ]]; then
-  mapfile -t TARGETS < <(all_user_targets)
+  TARGETS=(
+    "$HOME/.dsh/skills/papermate"
+    "$HOME/.config/opencode/skills/papermate"
+    "$HOME/.codex/skills/papermate"
+    "$HOME/.claude/skills/papermate"
+  )
 fi
 
 if [[ ${#TARGETS[@]} -eq 0 ]]; then

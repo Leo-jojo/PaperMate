@@ -44,20 +44,25 @@ def read_pages(path, pages=None) -> Document: ...
 ## 安装
 
 一行命令（推荐；自动安装 `papermate` CLI，并把 skill 装到检测到的
-dsh / OpenCode / Codex / Claude Code）：
+dsh / OpenCode / Codex / Claude Code）。
+
+**Windows（PowerShell）：**
+
+```powershell
+irm https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.ps1 | iex
+```
+
+**macOS / Linux / WSL：**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.sh | bash
 ```
 
-也可以从本地项目或 release 压缩包安装：
+脚本会在缺少 `uv` 时自动安装 `uv`，不需要先 `git clone`。也可以从本地项目安装：
+`./install.sh --force`（macOS/Linux）或
+`powershell -ExecutionPolicy Bypass -File .\install.ps1 -Force`（Windows）。
 
-```bash
-./install.sh --force
-```
-
-脚本会在缺少 `uv` 时自动安装 `uv`。第一次使用看这份中文操作指南：
-[`docs/quickstart.zh-CN.md`](docs/quickstart.zh-CN.md)。
+第一次使用看这份中文操作指南：[`docs/quickstart.zh-CN.md`](docs/quickstart.zh-CN.md)。
 v0.4.0 在四个 harness 上的最小实测记录见
 [`docs/cross-harness-test.zh-CN.md`](docs/cross-harness-test.zh-CN.md)。
 

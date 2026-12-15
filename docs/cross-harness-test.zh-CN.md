@@ -44,8 +44,21 @@
 6. **dsh headless 缺凭证**：未设置 `DEEPSEEK_API_KEY` 时 dsh headless 报 `MISSING_CREDENTIAL`。
    → 属于 harness 自身配置，已写入操作指南的准备步骤。
 
+## 安装器的平台检查
+
+目标用户主要在 Windows 和 macOS，因此另做了两层检查：
+
+- **Windows 原生**：新增 `install.ps1`（PowerShell 5.1 / 7），一行命令
+  `irm .../install.ps1 | iex`；自动下载 tag zip、按需安装 uv、安装 CLI 并把 skill
+  复制到检测到的 Agent 目录，自动处理用户 PATH。用便携版 PowerShell 7.4.6 在
+  Linux 上模拟运行过 PowerShell 脚本的 `-File`、管道 `Invoke-Expression`、只装 skill、
+  CLI 安装分支（核心路径与 skill 复制均通过）。**尚未在真实 Windows 机器上执行**。
+- **macOS/Linux**：`install.sh` 去掉了 bash 4 才有的 `mapfile` 和 `-u`，避免 macOS
+  自带 bash 3.2 报错；LTS/Linux 环境已实测本地与远程安装。
+
 ## 仍待改进（未在本次 release 中解决）
 
-- 尚无 GitHub Actions 自动发布/跨平台测试；本次是本地 WSL 最小实测。
+- 尚无 GitHub Actions 自动发布/跨平台测试；本次是本地 WSL + Linux 最小实测。
+- Windows 安装器（`install.ps1`）未在真实 Windows 10/11 上跑过；macOS 未在真实 Mac 上跑过。
 - 没有在真实长对话中测试组会 PPT 与投稿改格式的完整 Agent 流程（CLI 回归 `bench/` 全通过）。
 - 各 harness 对 skill 的目录缓存/重载行为不同，安装/升级后统一建议重启 Agent。

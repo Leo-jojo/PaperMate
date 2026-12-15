@@ -44,22 +44,27 @@ If scanned PDFs show up later, add `read_pages_mineru()` with the same return ty
 ## Install
 
 One command (recommended; installs the `papermate` CLI and the skill for detected
-dsh / OpenCode / Codex / Claude Code):
+dsh / OpenCode / Codex / Claude Code).
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.ps1 | iex
+```
+
+**macOS / Linux / WSL:**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.sh | bash
 ```
 
-Or install from a local checkout / release tarball:
+The installers install `uv` if missing and require no prior `git clone`. Or install from a
+local checkout: `./install.sh --force` (macOS/Linux) or
+`powershell -ExecutionPolicy Bypass -File .\install.ps1 -Force` (Windows).
 
-```bash
-./install.sh --force
-```
-
-The script installs `uv` if missing. New to the tool? Read the Chinese guide for
-liberal-arts graduate students: [`docs/quickstart.zh-CN.md`](docs/quickstart.zh-CN.md).
-A short smoke test across four harnesses is recorded in
-[`docs/cross-harness-test.zh-CN.md`](docs/cross-harness-test.zh-CN.md).
+New to the tool? Read the Chinese guide for liberal-arts graduate students:
+[`docs/quickstart.zh-CN.md`](docs/quickstart.zh-CN.md). A short smoke test across four
+harnesses is recorded in [`docs/cross-harness-test.zh-CN.md`](docs/cross-harness-test.zh-CN.md).
 
 ## Usage
 

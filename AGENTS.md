@@ -14,13 +14,14 @@ v0.1 的旧 CLI 已封存在 `v0.1-final` tag；v0.2 只保留按页读取，不
 | 工具 | 做法 |
 |---|---|
 | dsh | `./install.sh` → `~/.dsh/skills/papermate/`，用 `/papermate` 或自然语言触发 |
-| OpenCode | `./install.sh` → `~/.config/opencode/skills/papermate/`（`--project` → `.opencode/skill/`） |
+| OpenCode | `./install.sh` → `~/.config/opencode/skills/papermate/`（`--project` → `.opencode/skills/`） |
 | Codex | `./install.sh` → `~/.codex/skills/papermate/`（Codex 也扫描 `~/.agents/skills/`，不要两处都装） |
 | Claude Code | `./install.sh` → `~/.claude/skills/papermate/`，用 `/papermate` 或自然语言触发 |
 | 其他 / API | 把 `skills/papermate/SKILL.md` 放进系统提示或项目指令文件 |
 
-skill 靠目录扫描发现，`dsh plugin add` 不安装 skill。`./install.sh` 会同时安装 CLI 与检测到的 harness skill；
-一行远程安装：`curl -fsSL https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.sh | bash`。
+skill 靠目录扫描发现，`dsh plugin add` 不安装 skill。`./install.sh` / `install.ps1` 会同时安装 CLI 与检测到的 harness skill；
+一行远程安装：Windows PowerShell 用 `irm https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.ps1 | iex`，
+macOS / Linux / WSL 用 `curl -fsSL https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.sh | bash`。
 操作指南见 `docs/quickstart.zh-CN.md`，v0.4.0 实测见 `docs/cross-harness-test.zh-CN.md`。
 
 ## 读取流程

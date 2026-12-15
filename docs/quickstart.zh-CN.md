@@ -38,33 +38,61 @@ PaperMate 是一个**论文共读工具**：它不自己聊天，也不调用模
 
 ### 2.2 一行命令安装 PaperMate（CLI + Skill）
 
-在终端粘贴并执行这一行：
+**Windows（PowerShell）**：在开始菜单打开 PowerShell，粘贴并执行：
+
+```powershell
+irm https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.ps1 | iex
+```
+
+如果是在 `cmd.exe` 里，用这一行：
+
+```bat
+powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.ps1 | iex"
+```
+
+**macOS / Linux / WSL**：在终端粘贴并执行：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.sh | bash
 ```
 
-它会自动完成：
+> Windows 用户不需要安装 WSL，也不需要打开 Git Bash；上面的 PowerShell 命令是原生安装。
+> macOS 自带终端（zsh / bash）和 curl 即可，不需要先装 Homebrew。
 
-1. 下载 PaperMate v0.4.0 源码包（GitHub tag）；
+安装脚本会自动完成：
+
+1. 下载 PaperMate v0.4.0 源码包；
 2. 如果电脑里没有 `uv`，自动安装 `uv`；
 3. 安装 `papermate` 命令行工具（需要 Python 3.10+，`uv` 会自动处理）；
 4. 检测你装过的 Agent，把 skill 放进对应目录。
 
 不需要先 `git clone`，也不需要手动改 PATH。看到 `已安装 papermate 0.4.0` 和各 Agent 的
-`已安装 skill：...` 就完成了。**然后重启 Agent（或新开会话）。**
+`已安装 skill：...` 就完成了。**然后重开终端并重启 Agent（或新开会话）。**
 
 执行后可以检查一下：
 
-```bash
-papermate --version        # 应显示 0.4.0
+```powershell
+papermate --version        # Windows PowerShell
 ```
 
-如果提示 `papermate: command not found`，重开终端；或执行 `uv tool update-shell`；
-临时也可以 `export PATH="$HOME/.local/bin:$PATH"`。
+```bash
+papermate --version        # macOS / Linux
+```
+
+如果提示找不到 `papermate`：先重开终端。Windows 安装脚本会把
+`%USERPROFILE%\.local\bin` 加进用户 PATH；macOS/Linux 可执行 `uv tool update-shell`，
+或临时 `export PATH="$HOME/.local/bin:$PATH"`。
 
 <details>
 <summary>如果一行命令不方便：下载 release 手动安装</summary>
+
+**Windows**：解压 `papermate-0.4.0.zip` 或 release 压缩包，在解压目录打开 PowerShell：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Force
+```
+
+**macOS / Linux**：解压 `papermate-0.4.0.tar.gz`：
 
 ```bash
 tar -xzf papermate-0.4.0.tar.gz
@@ -83,7 +111,7 @@ cd papermate-0.4.0
 
 </details>
 
-各 Agent 的 skill 安装位置：
+各 Agent 的 skill 安装位置（Windows 把 `~` 理解为 `C:\Users\你的用户名`）：
 
 | Agent | Skill 安装位置（用户级） |
 |---|---|
@@ -92,7 +120,7 @@ cd papermate-0.4.0
 | Codex | `~/.codex/skills/papermate/` |
 | Claude Code | `~/.claude/skills/papermate/` |
 
-> 升级提醒：旧版 `install.sh` 曾安装到 `~/.agents/skills/papermate`。如果脚本提示存在旧位置，
+> 升级提醒：旧版安装脚本曾安装到 `~/.agents/skills/papermate`。如果脚本提示存在旧位置，
 > 确认没有其他工具依赖后可以删掉旧目录，避免 Codex 在技能列表里显示两份 papermate。
 
 ---
@@ -220,6 +248,12 @@ PaperMate 选择 **CLI + Skill**，而不是为每个 Agent 写插件：skill �
 
 ## 7. 常见问题
 
+**Windows 一定要装 WSL 吗？**
+
+不需要。Windows 10/11 自带的 PowerShell 就可以运行 `install.ps1`，CLI 也是原生 Windows 版。
+只有当你使用的 Agent 本身安装在 WSL 里时，才在 WSL 终端里用 macOS/Linux 那条命令；
+注意此时 skill 装在 WSL 的用户目录里，供 WSL 中的 Agent 使用。
+
 **Agent 好像没发现 papermate skill**
 
 1. 确认安装路径里有 `SKILL.md`：`ls ~/.config/opencode/skills/papermate/SKILL.md`（其他 Agent 换对应路径）。
@@ -247,7 +281,13 @@ PaperMate 选择 **CLI + Skill**，而不是为每个 Agent 写插件：skill �
 
 **更新 PaperMate**
 
-重新执行一行命令并加上 `--force`：
+Windows（PowerShell）重新执行一行命令并覆盖已有 skill：
+
+```powershell
+$env:PAPERMATE_FORCE=1; irm https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.ps1 | iex
+```
+
+macOS / Linux 重新执行一行命令并加上 `--force`：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Leo-jojo/PaperMate/main/install.sh | bash -s -- --force

@@ -1,4 +1,5 @@
 include install.sh
+include install.ps1
 include README.zh-CN.md
 recursive-include skills/papermate *
 recursive-include docs *.md
